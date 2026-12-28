@@ -21,6 +21,7 @@ export function creerMonde(canvas, { reduit }) {
     l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; scene.add(l);
   }
   const salle = construireSalle(scene);
+  salle.pret.then(() => scene.traverse((o) => { if (o.isDirectionalLight) o.shadow.needsUpdate = true; }));
 
   let ratio = Math.min(window.devicePixelRatio || 1, 2);
   const taille = () => { const w = window.innerWidth, h = window.innerHeight; rendu.setPixelRatio(ratio); rendu.setSize(w, h, false); rig.taille(w, h); };
@@ -34,19 +35,20 @@ export function creerMonde(canvas, { reduit }) {
     survole: -1, assis: -1, images: 0,
     demarrer(avant) {
       let dernier = performance.now(), cumul = 0, n = 0;
-      const w = new THREE.Vector3();
+      const w = new THREE.Vector3(), teinte = 1;
       const boucle = (t) => {
         const dt = Math.max(0, (t - dernier) / 1000); dernier = t; monde.images++;
         rig.maj(dt); avant(dt);
         for (const p of salle.persos) {
-          const sur = p.i === monde.survole && p.i !== monde.assis;
-          p.lueur += ((sur ? 0.085 : 0) - p.lueur) * Math.min(1, dt * 9); p.mat.emissiveIntensity = p.lueur;
-          // Les têtes suivent discrètement celui qui regarde.
+          const sur = p.i === monde.survole && p.i !== monde.assis, moi = p.i === monde.assis;
+          p.lueur += ((sur ? 1 : 0) - p.lueur) * Math.min(1, dt * 9); p.mat.color.setScalar(teinte * (1 + 0.16 * p.lueur));
+          // Chacun se tourne un peu vers celui qui regarde : la photo reste toujours vue de face.
           w.copy(cam.position); p.groupe.worldToLocal(w);
-          const proche = w.z > 0.6 && Math.abs(w.x) < w.z * 1.1, a = proche && rig.etat !== 'survol' ? THREE.MathUtils.clamp(Math.atan2(w.x, w.z), -0.62, 0.62) : 0.14 * Math.sin(t * 0.00023 + p.i * 2.1);
-          p.regard += (a - p.regard) * Math.min(1, dt * (sur ? 3.2 : 1.1));
-          p.tete.rotation.y = p.regard; p.tete.rotation.x = 0.025 * Math.sin(t * 0.0006 + p.i);
-          if (p.i === monde.assis) p.tete.visible = cam.position.distanceTo(w.copy(p.groupe.position).setY(1.32)) > 0.44; else p.tete.visible = true;
+          const a = Math.atan2(w.x, w.z), d = Math.abs(a), haut = cam.position.y > 6;
+          // De face jusqu'au profil, puis de dos : la rotation s'inverse sans à-coup.
+          const but = haut || moi ? 0 : Math.sign(a) * (d < 1.75 ? Math.min(d, 1.1) : THREE.MathUtils.mapLinear(Math.min(d, 2.55), 1.75, 2.55, 1.1, -0.5) * (d > 2.55 ? (Math.PI - d) / 0.59 : 1));
+          p.regard += (but - p.regard) * Math.min(1, dt * 3); p.buste.rotation.y = p.regard; p.buste.position.z = 0.02;
+          if (moi || p.net) { const k = moi ? rig.epaule() : 0; p.net = k > 0; p.gens.premierPlan?.(k); }
         }
         rendu.render(scene, cam);
         // Si la machine peine, on réduit la définition plutôt que la fluidité.

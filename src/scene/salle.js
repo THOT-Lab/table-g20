@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { teinter, fusionner, nappe, membre, ellipsoide } from './formes.js';
-import { noyer, murDeFond, moquette, grain, plaques, disque, chargerDrapeau, ecran, alea, sigle, toile } from './textures.js';
+import { noyer, moquette, grain, plaques, disque, ecran, sigle, toile } from './textures.js';
 import { SIEGES, N, angle } from '../data/sieges.js';
-import { personnage } from './personnage.js';
+import { asseoir } from './gens.js';
 
 export const R = { tableInt: 5.95, tableExt: 7.0, perso: 7.31, plaque: 6.13, console: 1.55 };
 export const surCercle = (th, r, y = 0, v = new THREE.Vector3()) => v.set(-Math.sin(th) * r, y, Math.cos(th) * r);
@@ -17,25 +17,25 @@ function tourner(profil, seg, tuile) {
 
 function table(groupe) {
   const t = noyer(); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  const m = bois({ map: t, roughness: 0.36, envMapIntensity: 0.9 });
+  const m = bois({ map: t, roughness: 0.36, envMapIntensity: 0.9 }), mf = bois({ map: photo('noyer', { rep: [1, 1] }), roughness: 0.5, color: '#ffffff' });
   const h = 0.75, a = R.tableInt, b = R.tableExt;
   const plateau = new THREE.Mesh(tourner([[a, h - 0.05], [a, h - 0.008], [a + 0.012, h], [b - 0.012, h], [b, h - 0.008], [b, h - 0.05]], 220, 10).toNonIndexed(), m);
   plateau.geometry.computeVertexNormals();
   // Tablier intérieur, incliné vers le sol comme sur les photos, et piètement côté invités.
-  const tablier = new THREE.Mesh(tourner([[a + 0.02, h - 0.05], [a + 0.02, h - 0.12], [a + 0.07, h - 0.12], [a + 0.3, 0.06], [a + 0.3, 0]], 220, 14), m);
-  const dos = new THREE.Mesh(tourner([[a + 0.46, 0], [a + 0.46, h - 0.05], [b - 0.02, h - 0.05]], 220, 14), m);
+  const tablier = new THREE.Mesh(tourner([[a + 0.02, h - 0.05], [a + 0.02, h - 0.12], [a + 0.07, h - 0.12], [a + 0.3, 0.06], [a + 0.3, 0]], 220, 22), mf);
+  const dos = new THREE.Mesh(tourner([[a + 0.46, 0], [a + 0.46, h - 0.05], [b - 0.02, h - 0.05]], 220, 22), mf);
   for (const x of [plateau, tablier, dos]) { x.material.side = THREE.DoubleSide; x.castShadow = x.receiveShadow = true; groupe.add(x); }
   return m;
 }
 
 function fauteuil() {
-  const cuir = '#e6dfd1', cuirI = '#ded6c6', pied = '#b9a78f';
+  const cuir = '#cdb999', cuirI = '#c4ae8d', pied = '#b9a78f';
   const p = [];
   // Coque : tour du dossier, plus haute derrière, qui descend en accoudoirs.
   const A = 2.0;
   p.push(teinter(nappe((u, v) => {
     const a = -Math.PI / 2 + (u * 2 - 1) * A, q = Math.abs(u * 2 - 1);
-    const haut = 0.63 + 0.4 * (0.5 + 0.5 * Math.cos(Math.min(1, q * 1.12) * Math.PI));
+    const haut = 0.63 + 0.33 * (0.5 + 0.5 * Math.cos(Math.min(1, q * 1.12) * Math.PI));
     const bas = 0.37;
     const s = v * 2 * Math.PI, ep = 0.031 * (1 - 0.35 * Math.pow(q, 12));
     const cy = (bas + haut) / 2, dy = (haut - bas) / 2;
@@ -128,142 +128,77 @@ function consoleCentrale(groupe, mBois) {
   return e;
 }
 
+const photo = (n, { rep, ratio = 8 } = {}) => {
+  const t = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}photos/salle/${n}.webp`, attente());
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ratio; if (rep) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(...rep); } return t;
+};
+const charges = []; const attente = () => { let ok; charges.push(new Promise((f) => { ok = f; })); return ok; };
+const plat = (map, o = {}) => new THREE.MeshBasicMaterial({ map, toneMapped: false, ...o });
+
+/** Façade des pupitres : joints verticaux et tablette claire. */
+const pupitre = (n) => { const t = toile(1024, 128, (x, w, h) => { x.fillStyle = '#e9e2d6'; x.fillRect(0, 0, w, h); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(90,70,50,.42)'); g.addColorStop(0.2, 'rgba(90,70,50,.06)'); g.addColorStop(1, 'rgba(90,70,50,.3)'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#fbf8f2'; x.fillRect(0, 0, w, 7); x.fillStyle = 'rgba(80,62,46,.45)'; for (let i = 0; i < 4; i++) { x.fillRect((i + 0.5) * w / 4, 7, 1.4, h); sigle(x, i * w / 4, 62, 44, { couleur: '#8d7b62', ruban: false }); } }); t.wrapS = THREE.RepeatWrapping; t.repeat.x = n; return t; };
+
+/** Les murs sont les photos officielles de la salle, redressées et raccordées. 1 unité photo = 1 cm. */
 function murs(groupe) {
-  const creme = new THREE.MeshStandardMaterial({ color: '#ebe4d6', roughness: 0.92, emissive: '#ebe4d6', emissiveIntensity: 0.16 });
-  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#cfc3b0', roughness: 1, bumpMap: grain(), bumpScale: 0.4 }));
+  const creme = new THREE.MeshStandardMaterial({ color: '#e6dcca', roughness: 0.92, emissive: '#e6dcca', emissiveIntensity: 0.16 });
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#b3a083', roughness: 1, bumpMap: grain(), bumpScale: 0.4 }));
   sol.material.bumpMap.repeat.set(60, 60); sol.position.y = -0.012; sol.receiveShadow = true; groupe.add(sol);
-  const tapis = new THREE.Mesh(new THREE.PlaneGeometry(25, 25).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: moquette(), roughness: 1 }));
+  const tapis = new THREE.Mesh(new THREE.PlaneGeometry(25, 25).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: moquette(), roughness: 1, color: '#e2ddd6', bumpMap: grain(), bumpScale: 0.25 }));
   tapis.receiveShadow = true; groupe.add(tapis);
 
-  // Rideaux plissés sur tout le tour.
-  const plis = (L, phase) => nappe((u, v) => {
-    const x = (u - 0.5) * L, y = v * SALLE.h, a = 0.075 * (1 - 0.25 * v);
-    return [x, y, a * Math.sin(x * 15 + phase + 0.5 * Math.sin(x * 2.3)) + 0.03 * Math.sin(x * 37)];
-  }, Math.round(L * 24), 3);
-  const mRideau = new THREE.MeshStandardMaterial({ color: '#d6cab6', roughness: 0.95, emissive: '#d6cab6', emissiveIntensity: 0.12 });
-  const pan = (L, x, z, ry, ph) => { const m = new THREE.Mesh(plis(L + 0.4, ph), mRideau); m.position.set(x, 0, z); m.rotation.y = ry; m.receiveShadow = true; groupe.add(m); };
-  pan(SALLE.x * 2, 0, -SALLE.z, 0, 0); pan(SALLE.x * 2, 0, SALLE.z, Math.PI, 1); pan(SALLE.z * 2, -SALLE.x, 0, Math.PI / 2, 2); pan(SALLE.z * 2, SALLE.x, 0, -Math.PI / 2, 3);
-
-  // Grands fonds courbes : ouest, nord, sud.
-  const tFond = murDeFond();
-  const mFond = new THREE.MeshStandardMaterial({ map: tFond, roughness: 0.85, emissive: '#ffffff', emissiveMap: tFond, emissiveIntensity: 0.24 });
-  const fond = (L, H, y0, d, ry) => {
-    const g = nappe((u, v) => [(u - 0.5) * L, y0 + v * H, -0.9 * Math.pow(Math.abs(u - 0.5) * 2, 2) * -1], 48, 1);
-    const uv = []; for (let j = 0; j <= 1; j++) for (let i = 0; i <= 48; i++) uv.push(i / 48, j); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    const m = new THREE.Mesh(g, mFond), G = new THREE.Group(); m.position.z = -d; m.receiveShadow = true; G.add(m);
-    const liste = new THREE.Mesh(nappe((u, v) => [(u - 0.5) * (L + 0.1), y0 + H + v * 0.07, 0.9 * Math.pow(Math.abs(u - 0.5) * 2, 2) + 0.03], 48, 1), new THREE.MeshStandardMaterial({ color: '#b8975a', roughness: 0.4, metalness: 0.5, side: THREE.DoubleSide }));
-    liste.position.z = -d; G.add(liste); G.rotation.y = ry; groupe.add(G);
+  const panneau = (mat, L, H, x, y, z, ry, creux = 0) => {
+    const g = new THREE.PlaneGeometry(L, H, creux ? 40 : 1, 1), a = g.attributes.position;
+    if (creux) for (let i = 0; i < a.count; i++) a.setZ(i, creux * Math.pow(Math.abs(a.getX(i)) / (L / 2), 2));
+    const m = new THREE.Mesh(g, mat); m.position.set(x, y + H / 2, z); m.rotation.y = ry; groupe.add(m); return m;
   };
-  fond(17, 4.3, 0.9, SALLE.z - 1.3, 0); fond(17, 4.3, 0.9, SALLE.z - 1.3, Math.PI); fond(15, 4.3, 0.25, SALLE.x - 1.1, Math.PI / 2);
+  const boite = (l, h, L, x, z, ry = 0, y = 0, mat = creme) => { const m = new THREE.Mesh(new THREE.BoxGeometry(l, h, L), mat); m.position.set(x, y + h / 2, z); m.rotation.y = ry; m.receiveShadow = true; groupe.add(m); return m; };
 
-  // Pilastres d'angle avec petit sigle doré.
-  const tSig = toile(256, 256, (x) => { x.fillStyle = '#efe9dd'; x.fillRect(0, 0, 256, 256); sigle(x, 128, 128, 96); });
-  const mSig = new THREE.MeshStandardMaterial({ map: tSig, roughness: 0.8, emissive: '#ffffff', emissiveMap: tSig, emissiveIntensity: 0.16 });
-  for (const [x, z] of [[-11.2, -SALLE.z + 0.9], [11.2, -SALLE.z + 0.9], [-11.2, SALLE.z - 0.9], [11.2, SALLE.z - 0.9], [-SALLE.x + 0.9, -9.4], [-SALLE.x + 0.9, 9.4], [SALLE.x - 0.9, -9.4], [SALLE.x - 0.9, 9.4], [SALLE.x - 0.9, 0]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.35, SALLE.h, 1.35), creme); m.position.set(x, SALLE.h / 2, z); m.receiveShadow = true; groupe.add(m);
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), mSig), nx = Math.abs(x) > 13 ? -Math.sign(x) : 0, nz = nx ? 0 : -Math.sign(z);
-    g.position.set(x + nx * 0.682, 3.7, z + nz * 0.682); g.rotation.y = nx ? (nx * Math.PI) / 2 : nz > 0 ? 0 : Math.PI; groupe.add(g);
+  // Rideaux sur tout le tour.
+  const rideau = (L, x, z, ry) => panneau(plat(photo('rideau', { rep: [L / 4.2, 1] }), { color: '#ece9e3' }), L, SALLE.h, x, 0, z, ry);
+  rideau(38, 0, -SALLE.z - 0.4, 0); rideau(38, 0, SALLE.z + 0.4, Math.PI); rideau(40, -17.6, 0, Math.PI / 2); rideau(40, SALLE.x + 0.3, 0, -Math.PI / 2);
+
+  // Mur du pays hôte, derrière le siège américain.
+  const H = 5.54, y0 = 1.02, X = -15, zc = -0.9, t = 0.5, facade = (n) => new THREE.MeshStandardMaterial({ map: pupitre(n), color: '#efe6d4', roughness: 0.95, emissive: '#d8cab1', emissiveIntensity: 0.1 }), bas = facade(1);
+  panneau(plat(photo('hote-1')), 19, H, X, y0, zc + 0.5, Math.PI / 2);
+  boite(0.3, y0 + 0.02, 19, X - 0.1, zc + 0.5, 0, 0, facade(3));
+  for (const [n, L, s] of [['hote-0', 6.06, 1], ['hote-2', 7.06, -1]]) {
+    const zb = zc + (s > 0 ? 10 : -9) + s * (L / 2) * Math.cos(t), x = X + (L / 2) * Math.sin(t);
+    panneau(plat(photo(n)), L, H, x, y0, zb, Math.PI / 2 + s * t); boite(0.3, y0 + 0.02, L, x - 0.09, zb, s * t, 0, bas);
   }
+  // Tribunes de presse, au nord et au sud.
+  const mp = plat(photo('presse'), { transparent: true, alphaTest: 0.02 });
+  for (const s of [-1, 1]) {
+    panneau(mp, 17, 4.98, 0.6, 1.14, s * 18.1, s < 0 ? 0 : Math.PI, 1.5);
+    const g = new THREE.CylinderGeometry(33, 33, 1.17, 60, 1, true, Math.PI - 0.265, 0.53); // devanture courbe
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: pupitre(-3), color: '#efe6d4', roughness: 0.9, side: THREE.DoubleSide, emissive: '#e6dcca', emissiveIntensity: 0.14 })); m.position.set(0.6, 0.585, s * 18.1 + (s < 0 ? 33 : -33)); if (s > 0) m.rotation.y = Math.PI; groupe.add(m);
+  }
+  // Côté opposé au pays hôte : pupitres, cameramen et piliers.
+  // Deux groupes de cameramen, un de chaque côté : personne n'apparaît deux fois.
+  for (const [k, z] of [[0, -5.6], [0.5, 6.4]]) { const c = photo('cameras'); c.repeat.x = 0.5; c.offset.x = k; panneau(plat(c, { transparent: true }), 3.5, 2.07, 15.1, -0.1, z, -Math.PI / 2); }
+  for (const z of [-7.6, 0, 7.6]) { boite(0.4, 1.0, 7.2, 14.85, z, 0, 0, bas); }
+  const mpi = plat(photo('pilier'));
+  for (const z of [-11.6, 11.6]) { boite(0.5, SALLE.h, 2.2, 15.4, z); panneau(mpi, 2.2, SALLE.h, 15.13, 0, z, -Math.PI / 2); }
 
-  // Plafond lumineux et bandeau taupe. Une seule face : invisible quand la caméra est au-dessus.
+  // Plafond lumineux et bandeau. Une seule face : invisible quand la caméra est au-dessus.
   const dalle = new THREE.Mesh(new THREE.PlaneGeometry(19, 25).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
   dalle.position.y = 6.5; groupe.add(dalle);
   const forme = new THREE.Shape([[-30, -30], [30, -30], [30, 30], [-30, 30]].map((p) => new THREE.Vector2(...p)));
   forme.holes.push(new THREE.Path([[-9.7, -12.7], [-9.7, 12.7], [9.7, 12.7], [9.7, -12.7]].map((p) => new THREE.Vector2(...p))));
-  const pl = new THREE.Mesh(new THREE.ShapeGeometry(forme).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#d9d0c1', roughness: 1, emissive: '#6e6557', emissiveIntensity: 0.55 }));
+  const pl = new THREE.Mesh(new THREE.ShapeGeometry(forme).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#dccdb2', roughness: 1, emissive: '#7a6d58', emissiveIntensity: 0.6 }));
   pl.position.y = SALLE.h - 0.02; groupe.add(pl);
-  const joue = new THREE.MeshStandardMaterial({ color: '#a5998a', roughness: 0.9, emissive: '#6d655a', emissiveIntensity: 0.4 });
+  const joue = new THREE.MeshStandardMaterial({ color: '#b9a583', roughness: 0.9, emissive: '#6d6350', emissiveIntensity: 0.4 });
   for (const [l, L, x, z, ry] of [[19.4, 1.12, 0, -12.7, 0], [19.4, 1.12, 0, 12.7, Math.PI], [25.4, 1.12, -9.7, 0, Math.PI / 2], [25.4, 1.12, 9.7, 0, -Math.PI / 2]]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(l, L), joue); m.position.set(x, 7.03, z); m.rotation.y = ry + Math.PI; groupe.add(m);
   }
-  const fil = new THREE.MeshBasicMaterial({ color: '#cfd0d2' });
-  for (const [l, L] of [[0.03, 25], [19, 0.03]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, L).rotateX(Math.PI / 2), fil); m.position.y = 6.495; groupe.add(m); }
-}
-
-function tribunes(groupe) {
-  const creme = '#e3d9c6', p = [];
-  const h = 1.12;
-  for (const s of [-1, 1]) {
-    p.push(teinter(new THREE.BoxGeometry(17, h, 2.6).translate(0, h / 2, s * 15.9), '#efe7d8'));
-    p.push(teinter(new THREE.BoxGeometry(17.1, 0.9, 0.12).translate(0, h + 0.1, s * 14.55), '#ece4d4'));
-    p.push(teinter(new THREE.BoxGeometry(17.12, 0.045, 0.16).translate(0, h + 0.57, s * 14.55), '#b8975a'));
-  }
-  // Pupitres des délégations, à l'est et à l'ouest.
-  for (const s of [-1, 1]) for (const z of [-5.4, 0, 5.4]) {
-    p.push(teinter(new THREE.BoxGeometry(0.7, 0.82, 4.4).translate(s * 11.9, 0.41, z), '#e9e1d1'));
-    p.push(teinter(new THREE.BoxGeometry(0.78, 0.04, 4.5).translate(s * 11.9, 0.84, z), '#d8ccb6'));
-  }
-  const m = new THREE.Mesh(fusionner(p), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })); m.castShadow = m.receiveShadow = true; groupe.add(m);
-
-  // Photographes : silhouettes sombres, appareil levé. Conseillers assis derrière les pupitres.
-  const debout = (leve) => {
-    const q = [], noir = '#3c3e48';
-    q.push(teinter(membre([[0, 0.82, 0], [0, 1.1, 0.01], [0, 1.4, 0.01], [0, 1.52, 0]], [0.16, 0.17, 0.2, 0.07], 10, 12, 0.68), noir));
-    for (const s of [-1, 1]) {
-      q.push(teinter(membre([[s * 0.09, 0.86, 0], [s * 0.1, 0.45, 0.02], [s * 0.1, 0.03, 0]], [0.09, 0.066, 0.05], 8, 9), '#2f3139'));
-      q.push(teinter(membre([[s * 0.19, 1.43, 0], [s * 0.27, 1.2, 0.09], [s * 0.09, leve ? 1.57 : 1.18, 0.25]], [0.056, 0.048, 0.034], 10, 9), noir));
-    }
-    q.push(teinter(ellipsoide(0, 1.66, 0.01, 0.082, 0.112, 0.096, 14, 12), '#b98f73')); q.push(teinter(ellipsoide(0, 1.7, -0.012, 0.09, 0.092, 0.1, 14, 10), '#2b2320'));
-    const y = leve ? 1.62 : 1.2;
-    q.push(teinter(new THREE.BoxGeometry(0.15, 0.1, 0.08).translate(0, y, 0.24), '#0e0e10')); q.push(teinter(new THREE.CylinderGeometry(0.038, 0.034, 0.17, 14).rotateX(Math.PI / 2).translate(0, y, 0.35), '#0b0b0d'));
-    return fusionner(q);
-  };
-  const r = alea(21), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), o = new THREE.Object3D(), c = new THREE.Color();
-  for (const leve of [true, false]) {
-    const im = new THREE.InstancedMesh(debout(leve), mat, 44); im.castShadow = true;
-    for (let i = 0; i < 44; i++) {
-      const s = i < 22 ? -1 : 1, k = i % 22;
-      o.position.set(-7.9 + k * 0.74 + (leve ? 0 : 0.35) + (r() - 0.5) * 0.22, h - 0.02, s * (leve ? 15.05 + r() * 0.35 : 15.75 + r() * 0.5));
-      o.rotation.y = (s < 0 ? 0 : Math.PI) + (r() - 0.5) * 0.55; o.scale.setScalar(0.94 + r() * 0.13); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
-      im.setColorAt(i, c.setHSL(0.6 + r() * 0.1, 0.08, 0.72 + r() * 0.5));
-    }
-    groupe.add(im);
-  }
-  const assis = new THREE.InstancedMesh(fusionner([
-    teinter(membre([[0, 0.5, 0], [0, 0.85, 0.02], [0, 1.06, 0.01], [0, 1.15, 0]], [0.17, 0.18, 0.2, 0.07], 8, 12, 0.7), '#3b4051'),
-    teinter(ellipsoide(0, 1.29, 0.01, 0.08, 0.11, 0.094, 14, 12), '#c69a7c'), teinter(ellipsoide(0, 1.33, -0.012, 0.087, 0.09, 0.098, 14, 10), '#30261f'),
-    teinter(new THREE.BoxGeometry(0.5, 0.5, 0.07).translate(0, 0.72, -0.24), '#ddd3c1'),
-  ]), mat, 30);
-  for (let i = 0; i < 30; i++) {
-    const s = i < 15 ? -1 : 1, k = i % 15, z = -5.4 + Math.floor(k / 5) * 5.4 + ((k % 5) - 2) * 0.82;
-    o.position.set(s * 12.75, 0, z); o.rotation.set(0, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0); o.scale.setScalar(1); o.updateMatrix(); assis.setMatrixAt(i, o.matrix); assis.setColorAt(i, c.setHSL(0.6, 0.05, 0.8 + r() * 0.4));
-  }
-  assis.castShadow = true; groupe.add(assis);
-}
-
-function drapeaux(groupe, invalider) {
-  const or = '#c7a45a', mats = [];
-  SIEGES.forEach((s, i) => {
-    // Deux rangées en arc, aux angles nord-ouest et sud-ouest.
-    const nord = i % 2 === 0, k = Math.floor(i / 2), t = k / 18;
-    const x = THREE.MathUtils.lerp(-13.6, -9.2, t), z = (nord ? -1 : 1) * (THREE.MathUtils.lerp(9.6, 15.2, t) + Math.sin(t * Math.PI) * 0.8);
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.lookAt(0, 0, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: '#d8d2c6', roughness: 0.8, side: THREE.DoubleSide });
-    const ph = i * 1.7;
-    const geo = nappe((u, v) => {
-      // Drapé tombant le long de la hampe.
-      const chute = Math.pow(u, 0.75), larg = 0.36 * u;
-      return [larg * (0.8 + 0.12 * Math.sin(ph)), 2.66 - v * 1.02 - chute * 0.62 * (1 - 0.12 * v), 0.085 * Math.sin(u * 13 + ph + v) * (0.25 + u)];
-    }, 26, 14);
-    const uv = []; for (let b = 0; b <= 14; b++) for (let a = 0; a <= 26; a++) uv.push(a / 26, 1 - b / 14);
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    const toileD = new THREE.Mesh(geo, mat); toileD.castShadow = true; g.add(toileD); groupe.add(g); mats.push([s, mat]);
-  });
-  const hampe = fusionner([
-    teinter(new THREE.CylinderGeometry(0.016, 0.016, 2.75, 10).translate(0, 1.38, 0), or), teinter(new THREE.SphereGeometry(0.042, 14, 10).scale(1, 1.5, 1).translate(0, 2.79, 0), or), teinter(new THREE.CylinderGeometry(0.14, 0.18, 0.08, 20).translate(0, 0.04, 0), or),
-  ]);
-  const im = new THREE.InstancedMesh(hampe, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.55 }), N), o = new THREE.Object3D();
-  SIEGES.forEach((_, i) => { const nord = i % 2 === 0, t = Math.floor(i / 2) / 18; o.position.set(THREE.MathUtils.lerp(-13.6, -9.2, t), 0, (nord ? -1 : 1) * (THREE.MathUtils.lerp(9.6, 15.2, t) + Math.sin(t * Math.PI) * 0.8)); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-  groupe.add(im);
-  return Promise.all(mats.map(([s, m]) => chargerDrapeau(s.drapeau).then((img) => { m.map = toile(384, 288, (x) => x.drawImage(img, 0, 0, 384, 288), { aniso: 4 }); m.color.set('#ffffff'); m.needsUpdate = true; invalider(); }).catch(() => {})));
+  const fil = new THREE.MeshBasicMaterial({ color: '#b9babd' });
+  for (const [l, L] of [[0.035, 25], [19, 0.035]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, L).rotateX(Math.PI / 2), fil); m.position.y = 6.495; groupe.add(m); }
 }
 
 export function construireSalle(scene) {
   const g = new THREE.Group(); scene.add(g);
-  murs(g); tribunes(g);
+  murs(g);
   const mBois = table(g); chevalets(g);
   const e = consoleCentrale(g, mBois);
-  const pret = drapeaux(g, () => {});
 
   const o = new THREE.Object3D();
   const semer = (geo, mat, r, ombre = true) => {
@@ -276,15 +211,12 @@ export function construireSalle(scene) {
   semer(bouteilles(), new THREE.MeshPhysicalMaterial({ color: '#1b2fb0', roughness: 0.12, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }), R.perso);
 
   // Dirigeants
-  const cible = new THREE.CapsuleGeometry(0.36, 0.55, 4, 10).translate(0, 0.98, 0.06), invisible = new THREE.MeshBasicMaterial({ visible: false });
+  const cible = new THREE.CapsuleGeometry(0.34, 0.5, 4, 10).translate(0, 1.02, 0), invisible = new THREE.MeshBasicMaterial({ visible: false });
   const persos = SIEGES.map((s, i) => {
-    const { corps, tete } = personnage(s.look, i);
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, emissive: '#ffe9c4', emissiveIntensity: 0 });
-    const P = new THREE.Group(); surCercle(angle(i), R.perso, 0, P.position); P.rotation.y = Math.PI - angle(i);
-    const c = new THREE.Mesh(corps, mat), pivot = new THREE.Group(), t = new THREE.Mesh(tete.translate(0, -1.2, 0).scale(1.15, 1.15, 1.15), mat), z = new THREE.Mesh(cible, invisible);
-    pivot.position.y = 1.172; pivot.add(t); for (const m of [c, t]) { m.castShadow = m.receiveShadow = true; }
-    z.userData.i = i; P.add(c, pivot, z); g.add(P);
-    return { ...s, i, groupe: P, tete: pivot, mat, zone: z, regard: 0, lueur: 0 };
+    const P = new THREE.Group(); surCercle(angle(i), R.perso, 0, P.position); P.rotation.y = Math.PI - angle(i); g.add(P);
+    const z = new THREE.Mesh(cible, invisible); z.userData.i = i; P.add(z);
+    const b = asseoir(s.id, P); charges.push(b.pret);
+    return { ...s, i, groupe: P, ...b, gens: b, zone: z, regard: 0, lueur: 0 };
   });
-  return { groupe: g, persos, ecran: e, pret };
+  return { groupe: g, persos, ecran: e, pret: Promise.all(charges) };
 }

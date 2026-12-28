@@ -8,7 +8,9 @@ const mix = (a, b, t) => a + (b - a) * t;
 const ecart = (a, b) => { const d = (b - a) % TAU; return d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d; };
 
 const VITESSE = 0.082; // rad/s : un tour complet en 77 secondes environ
-const ORBITE = { r: 1.2, y: 1.64, pente: -0.052 };
+const EPAULE = { r: 8.34, l: -0.27, y: 1.5, champ: 1.08 };
+const CHAMP = 1.08;
+const ORBITE = { r: 1.2, y: 1.64, pente: 0.012 };
 
 /**
  * Caméra pilotée par lacet et tangage. Aucun à-coup : chaque plan part de la
@@ -40,8 +42,8 @@ export class Camera {
     const p = this.#plan('vol', 6.4), th = angle(i);
     const dehors = surCercle(th, 1), cote = new THREE.Vector3(dehors.z, 0, -dehors.x);
     const P = (r, l, y) => new THREE.Vector3().addScaledVector(dehors, r).addScaledVector(cote, l).setY(y);
-    // De la console, par-dessus l'épaule, un arc dans le dos, puis jusqu'aux yeux.
-    const pts = [this.pos.clone(), P(3.9, 0.45, 1.86), P(6.35, 0.9, 1.98), P(8.15, 1.04, 2.0), P(9.35, 0.42, 1.84), P(8.75, 0.02, 1.62), P(R.perso + 0.05, 0, 1.52)];
+    // De la console, un arc par le côté, puis on se pose derrière l'épaule gauche : tête et épaule restent en bas à droite.
+    const pts = [this.pos.clone(), P(3.9, 0.45, 1.86), P(6.35, 0.9, 1.98), P(8.15, 1.04, 2.0), P(9.3, 0.5, 1.86), P(9.05, -0.12, 1.68), P(EPAULE.r, EPAULE.l, EPAULE.y)];
     this.courbe = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); this.courbe.arcLengthDivisions = 400;
     this.ecartDepart = ecart(this.#lacetVol(0), this.lacet);
     if (!this.reduit) this.duree += Math.abs(this.ecartDepart) * 0.7;
@@ -59,6 +61,8 @@ export class Camera {
   /** Tourne vers un siège sans quitter le centre (liste des pays, clavier). */
   viser(i) { if (this.etat === 'orbite') this.vers = i === null ? null : -angle(i) + Math.PI; }
   glisser(dx) { if (this.etat === 'orbite') { this.vers = null; this.elan = dx; this.lacet += dx; } }
+  /** Flou du premier plan : monte à mesure que la caméra se pose. */
+  epaule() { return this.etat === 'siege' ? 1 : this.etat === 'vol' ? doux((this.t - 0.8) / 0.18) : this.etat === 'retour' ? 1 - doux((this.t - 0.02) / 0.16) : 0; }
   cadrer(x, y) { this.decal.cx = x; this.decal.cy = y; }
 
   /** Lacet pendant le vol : face au dirigeant, puis demi-tour vers le centre de la table. */
@@ -76,7 +80,7 @@ export class Camera {
       const bas = this.#surOrbite(this.lacet), h = Math.pow(1 - k, 1.35);
       this.pos.set(bas.x * k, mix(ORBITE.y, D.pos.y, h), bas.z * k);
       this.tangage = mix(ORBITE.pente, -Math.PI / 2, 1 - doux((this.t - 0.22) / 0.78));
-      this.fov = mix(D.fov, this.champ(0.93), k);
+      this.fov = mix(D.fov, this.champ(CHAMP), k);
       if (this.t >= 1) { this.vitesse = 0; this.#arriver('orbite'); }
     } else if (this.etat === 'orbite') {
       const lisse = 1 - Math.exp(-dt * 3.2);
@@ -90,25 +94,25 @@ export class Camera {
       this.lacet += this.vitesse * dt;
       this.pos.copy(this.#surOrbite(this.lacet));
       this.tangage += (ORBITE.pente + this.lent.y * 0.02 - this.tangage) * lisse;
-      this.fov += (this.champ(this.arret || this.vers !== null ? 0.8 : 0.93) - this.fov) * (1 - Math.exp(-dt * 2.2));
+      this.fov += (this.champ(this.arret || this.vers !== null ? 0.94 : CHAMP) - this.fov) * (1 - Math.exp(-dt * 2.2));
     } else if (this.etat === 'vol' || this.etat === 'retour') {
       this.t += dt / this.duree; const k = doux(this.t), aller = this.etat === 'vol';
       this.pos.copy(this.courbe.getPointAt(Math.min(1, k)));
       // Le regard fait un demi-tour régulier en passant à côté du dirigeant : jamais de coup de fouet.
       const u = aller ? this.t : 1 - this.t, prise = doux(this.t / 0.42);
       const l = this.#lacetVol(u) + this.ecartDepart * (1 - prise);
-      const fin = Math.atan2((this.w < this.h ? 0.85 : 0.22) - 1.52, R.perso);
+      const fin = this.w < this.h ? -0.1 : -0.155;
       const passage = -0.34 * Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.18) / 0.66)));
       const g = mix(D.tangage, mix(ORBITE.pente, fin, doux((u - 0.3) / 0.7)) + passage * (1 - 0.35 * u), prise);
       this.lacet = l; this.tangage = g;
-      this.fov = mix(D.fov, this.champ(aller ? 1.22 : 0.93), k);
+      this.fov = mix(D.fov, this.champ(aller ? EPAULE.champ : CHAMP), k);
       if (this.t >= 1) { this.base = { lacet: l, tangage: g }; this.vitesse = 0; this.elan = 0; this.vers = null; this.#arriver(aller ? 'siege' : 'orbite'); }
     } else if (this.etat === 'siege') {
       // Point de vue assis : on peut tourner la tête en déplaçant la souris.
       const a = this.reduit ? 0 : 1;
-      this.lacet = this.base.lacet - this.lent.x * 0.42 * a + Math.sin(this.horloge * 0.35) * 0.006 * a;
-      this.tangage = this.base.tangage + this.lent.y * 0.13 * a + Math.sin(this.horloge * 0.6) * 0.003 * a;
-      this.fov += (this.champ(1.22) - this.fov) * (1 - Math.exp(-dt * 3));
+      this.lacet = this.base.lacet - this.lent.x * 0.2 * a + Math.sin(this.horloge * 0.35) * 0.006 * a;
+      this.tangage = this.base.tangage + this.lent.y * 0.07 * a + Math.sin(this.horloge * 0.6) * 0.003 * a;
+      this.fov += (this.champ(EPAULE.champ) - this.fov) * (1 - Math.exp(-dt * 3));
     }
     const s = 1 - Math.exp(-dt * 2.6);
     this.lent.x += (this.souris.x - this.lent.x) * s; this.lent.y += (this.souris.y - this.lent.y) * s;

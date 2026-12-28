@@ -25,9 +25,11 @@ Les deux se combinent : `?salle=groupe-a&prof`.
 
 - `src/data/pays.js` : les vingt fiches. Le texte se modifie directement ici.
 - `src/data/sources.js` : les pages citées.
-- `src/data/sieges.js` : le plan de table (37 places) et l’allure des figurines.
+- `src/data/sieges.js` : le plan de table (37 places) et la fonction de chacun.
+- `src/data/credits.js` et `public/photos/CREDITS.md` : origine et licence de chaque photo.
+- `outils/photos/` : scripts qui ont détouré les dirigeants et redressé les murs (macOS, Python avec numpy, scipy et Pillow).
 
-Les faits et citations renvoient à une source. « Fondements », « Analyse », « À dire » et « Ce qu’on va vous opposer » sont des propositions pédagogiques à relire. Le plan de table est reconstitué d’après des photos de presse et peut comporter des erreurs. Aucune photo n’est incluse dans ce dépôt.
+Les faits et citations renvoient à une source. « Fondements », « Analyse », « À dire » et « Ce qu’on va vous opposer » sont des propositions pédagogiques à relire. Le plan de table est reconstitué d’après des photos de presse et peut comporter des erreurs. Les photos incluses sont officielles ou sous licence libre : voir `public/photos/CREDITS.md`. Les photos d’agence n’ont servi que de référence et ne sont pas dans ce dépôt.
 
 ## Temps réel
 

@@ -55,64 +55,78 @@ body.cadre #etat { right: 96px; }
 #apropos-b { padding: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(60, 45, 38, .4); }
 #avis { position: fixed; left: 50%; top: 20px; translate: -50% 0; z-index: 6; max-width: min(520px, calc(100vw - 32px)); padding: 13px 20px; background: var(--encre); color: #fff; font-size: 15px; box-shadow: 0 16px 34px -14px rgba(0,0,0,.6); }
 
-/* Fiche : un dossier de séance posé sur la gauche. */
-#fiche { position: fixed; left: 0; top: 0; bottom: 0; width: var(--fiche); z-index: 4; display: grid; grid-template-rows: auto auto auto 1fr auto; background: var(--papier); box-shadow: 18px 0 50px -26px rgba(48, 34, 24, .6); animation: glisser .75s cubic-bezier(.2, .8, .2, 1); }
-#fiche.part { translate: -104% 0; transition: translate .45s cubic-bezier(.5, 0, .8, .4); }
-@keyframes glisser { from { translate: -104% 0; } }
-#fiche header { position: relative; display: flex; align-items: center; gap: 18px; padding: 26px 30px; background: linear-gradient(#3a46c2, var(--cobalt)); color: #fff; }
-#fiche header::after { content: ""; position: absolute; inset: 8px; border: 1.5px solid rgba(222, 193, 122, .75); pointer-events: none; }
-#f-drapeau { width: 76px; height: 57px; object-fit: cover; flex: none; }
-#f-pays { font: 400 clamp(30px, 2.7vw, 42px)/1.05 var(--titre); outline: none; text-wrap: balance; }
-#f-role { margin-top: 5px; font-size: 15px; line-height: 1.35; color: #e3e6ff; }
-#f-siege { padding: 11px 30px; background: var(--creme); font-size: 14px; }
-#onglets { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 12px 30px 0; border-bottom: 1px solid var(--filet); }
-#onglets button { padding: 8px 0 10px; font-size: 14.5px; color: var(--sourd); border-bottom: 3px solid transparent; margin-bottom: -1px; }
-#onglets button:hover { color: var(--encre); }
-#onglets button[aria-selected="true"] { color: var(--encre); font-weight: 650; border-color: var(--cobalt); }
-#f-corps { overflow-y: auto; padding: 26px 30px 30px; outline-offset: -4px; scrollbar-color: var(--filet) transparent; }
-#f-corps .grand { font: 400 clamp(19px, 1.5vw, 23px)/1.55 var(--serif); }
-#f-corps h3 { font: 700 19px/1.3 var(--serif); margin: 26px 0 9px; }
-#f-corps h3:first-child { margin-top: 0; }
-#f-corps ul { list-style: none; padding: 0; display: grid; gap: 15px; }
-#f-corps li { line-height: 1.55; }
-#f-corps .dit { display: grid; gap: 22px; }
-#f-corps .dit h4 { font-size: 14.5px; font-weight: 650; color: var(--cobalt); margin-bottom: 3px; }
-#f-corps .dit .vf { font: 400 18px/1.5 var(--serif); }
-#f-corps .vo { font-size: 14.5px; color: var(--sourd); font-style: italic; margin-top: 4px; }
-#f-corps a { color: var(--sourd); font-size: 13.5px; text-underline-offset: 3px; text-decoration-color: var(--filet); }
-#f-corps a:hover { color: var(--cobalt); text-decoration-color: currentColor; }
-#f-corps .analyse { background: #efe8da; padding: 18px 20px; margin-top: 24px; }
-#f-corps .analyse h3 { margin: 0 0 6px; }
-#f-corps .dire li { font: 400 19px/1.5 var(--serif); padding-bottom: 15px; border-bottom: 1px solid var(--filet); }
-#f-corps .note { font-size: 14.5px; color: var(--sourd); margin-bottom: 18px; }
-#f-corps .avert { margin-top: 22px; font-size: 14.5px; padding: 13px 16px; background: #f6e4dc; }
+/* Fiche : le dossier de séance, détaché du bord pour laisser voir la salle autour. */
+#fiche { position: fixed; left: 18px; top: 18px; bottom: 18px; width: var(--fiche); z-index: 4; display: grid; grid-template-rows: auto auto auto 1fr auto; background: var(--papier); overflow: hidden; box-shadow: 0 30px 70px -24px rgba(40, 27, 18, .62), 0 2px 8px rgba(40, 27, 18, .14); animation: glisser .85s cubic-bezier(.2, .8, .2, 1); }
+#fiche.part { translate: calc(-100% - 40px) 0; transition: translate .45s cubic-bezier(.5, 0, .8, .4); }
+@keyframes glisser { from { translate: calc(-100% - 40px) 0; } }
+#fiche header { position: relative; height: clamp(188px, 26vh, 236px); overflow: hidden; background: linear-gradient(97deg, var(--papier) 26%, rgba(251, 249, 244, .82) 46%, rgba(251, 249, 244, .12) 82%), url("/photos/salle/rideau.webp") right center / auto 170%; }
+#f-portrait { position: absolute; right: clamp(-64px, -2.6vw, -30px); top: -32px; height: 172%; width: auto; filter: drop-shadow(-10px 8px 18px rgba(50, 34, 22, .3)); animation: paraitre .9s .25s both ease-out; pointer-events: none; }
+@keyframes paraitre { from { opacity: 0; translate: 22px 0; } }
+#f-titre { position: absolute; left: 30px; bottom: 22px; width: 58%; }
+#f-drapeau { display: block; width: 46px; height: 34px; object-fit: cover; box-shadow: 0 0 0 1px rgba(40, 30, 24, .16); margin-bottom: 12px; }
+#f-pays { font: 400 clamp(34px, 3.1vw, 50px)/1 var(--titre); letter-spacing: -.01em; outline: none; text-wrap: balance; }
+#f-nom { margin-top: 9px; font-weight: 650; line-height: 1.3; }
+#f-role { font-size: 14.5px; line-height: 1.35; color: var(--sourd); }
+#quitter { z-index: 1; position: absolute; left: 30px; top: 16px; font-size: 14px; color: var(--sourd); padding: 6px 0; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--filet); }
+#quitter:hover { color: var(--encre); text-decoration-color: currentColor; }
+#f-siege { padding: 10px 30px; background: var(--cobalt); color: #fff; font-size: 14px; }
+#onglets { position: relative; display: flex; justify-content: space-between; gap: 14px; padding: 8px 30px 0; border-bottom: 1px solid var(--filet); }
+#onglets button { flex: none; padding: 10px 0 12px; font-size: 14.5px; color: var(--sourd); transition: color .2s; }
+#onglets button:hover, #onglets button[aria-selected="true"] { color: var(--encre); }
+#onglets button[aria-selected="true"] { font-weight: 650; }
+#onglets::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 1px; height: 3px; background: var(--cobalt); transform-origin: 0 0; transform: translateX(var(--x, 0)) scaleX(var(--l, 60)); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+#f-corps { overflow-y: auto; padding: 28px 30px 32px; outline-offset: -4px; scrollbar-width: thin; scrollbar-color: var(--filet) transparent; container-type: inline-size; }
+#f-corps .grand { font: 400 clamp(20px, 1.6vw, 25px)/1.52 var(--serif); text-wrap: pretty; }
+#f-corps h3 { font: 400 clamp(25px, 2vw, 31px)/1.15 var(--titre); margin-bottom: 20px; }
+#f-corps h4 { font: 650 15px/1.35 var(--texte); }
+#f-corps ul { list-style: none; padding: 0; }
+#f-corps li, #f-corps p { text-wrap: pretty; }
+#f-corps .src { display: inline-block; margin-top: 5px; font-size: 13.5px; line-height: 1.4; color: var(--sourd); text-underline-offset: 3px; text-decoration-color: var(--filet); }
+#f-corps .src:hover { color: var(--cobalt); text-decoration-color: currentColor; }
+.principes li { padding: 17px 0; border-top: 1px solid var(--filet); } .principes li:last-child { border-bottom: 1px solid var(--filet); }
+.principes b { display: block; font: 700 19px/1.35 var(--serif); margin-bottom: 4px; } .principes li > p:only-child { font: 400 18px/1.5 var(--serif); }
+.constats { display: grid; gap: 20px; } .constats p { font-size: 17px; line-height: 1.5; }
+.dit { display: grid; gap: 14px; }
+.dit figure { padding: 18px 20px 16px; background: #f1ebdf; } .dit .cite { background: #e8e9f5; }
+.dit figcaption { display: flex; justify-content: space-between; gap: 12px; font-weight: 650; font-size: 15px; } .dit figcaption span { font-weight: 400; font-size: 13.5px; color: var(--sourd); }
+.dit blockquote { margin: 8px 0 0; font: 400 clamp(19px, 1.45vw, 22px)/1.42 var(--serif); }
+#f-corps .vo { margin-top: 7px; font-size: 14.5px; font-style: italic; color: var(--sourd); }
+.face { display: grid; gap: 24px; } .face h4 { padding-bottom: 9px; margin-bottom: 13px; border-bottom: 2px solid var(--cobalt); } .face section + section h4 { border-color: var(--rouge); }
+.face .vf { font: 400 17.5px/1.48 var(--serif); } .face .vf + .vf { margin-top: 14px; } .face .constats { gap: 15px; } .face .constats p { font-size: 15.5px; }
+@container (min-width: 440px) { .face { grid-template-columns: 1fr 1.12fr; gap: 26px; } }
+.analyse { margin-top: 26px; padding: 19px 21px; background: #f1ebdf; } .analyse p { margin-top: 5px; font-size: 16.5px; line-height: 1.55; }
+#f-corps .note { margin: -10px 0 18px; font-size: 14.5px; color: var(--sourd); }
+.dire { display: grid; gap: 10px; } .dire li { padding: 15px 20px; background: #e8e9f5; font: 400 clamp(18px, 1.4vw, 21px)/1.42 var(--serif); }
+.oppose { margin-top: 28px; } .oppose h4 { color: var(--rouge); } .oppose li { padding: 11px 0; border-bottom: 1px solid var(--filet); font-size: 16.5px; }
+#f-corps .avert { margin-top: 24px; font-size: 14.5px; padding: 14px 17px; background: #f6e4dc; }
 .a-venir { visibility: hidden; }
-#fiche footer { display: flex; justify-content: space-between; gap: 12px; padding: 14px 30px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--filet); }
-#quitter { padding: 11px 0; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--filet); }
-#quitter:hover { text-decoration-color: currentColor; }
-#suite { padding: 11px 20px; background: var(--cobalt); color: #fff; font-weight: 600; font-size: 15px; transition: background-color .2s; }
+#fiche footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 30px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--filet); }
+#precedent { padding: 11px 0; font-size: 15px; color: var(--sourd); } #precedent:hover { color: var(--encre); } #precedent:disabled { visibility: hidden; }
+#suite { padding: 12px 22px; background: var(--cobalt); color: #fff; font-weight: 600; font-size: 15px; transition: background-color .2s; }
 #suite:hover { background: var(--cobalt-nuit); }
 
 dialog { margin: auto; border: 0; padding: 30px 34px; max-width: 560px; width: calc(100vw - 32px); max-height: 86vh; overflow: auto; background: var(--papier); color: var(--encre); box-shadow: 0 30px 80px -20px rgba(30, 20, 14, .6); }
 dialog::backdrop { background: rgba(40, 28, 20, .5); }
 dialog h2 { font: 400 32px/1.1 var(--titre); margin-bottom: 12px; }
 dialog p { margin-bottom: 12px; }
+dialog details { margin-bottom: 12px; } dialog summary { cursor: pointer; font-weight: 650; } dialog details ul { padding: 10px 0 0 18px; font-size: 14px; } dialog a { color: var(--cobalt); }
 dialog button { margin-top: 6px; padding: 10px 20px; background: var(--cobalt); color: #fff; font-weight: 600; }
 
 @media (max-width: 860px) {
   #accueil::before { background: linear-gradient(to top, rgb(246, 240, 230) 0%, rgba(246, 240, 230, .96) 24%, rgba(246, 240, 230, 0) 36%); }
-  #fiche { right: 0; top: auto; width: 100%; height: 62vh; height: 62dvh; box-shadow: 0 -18px 50px -26px rgba(48, 34, 24, .6); animation-name: hausser; }
+  #fiche { left: 0; right: 0; top: auto; bottom: 0; width: 100%; height: 64vh; height: 64dvh; box-shadow: 0 -18px 50px -26px rgba(48, 34, 24, .6); animation-name: hausser; }
   #fiche.part { translate: 0 104%; }
   @keyframes hausser { from { translate: 0 104%; } }
-  #fiche header { padding: 16px 20px; gap: 14px; } #fiche header::after { inset: 5px; }
-  #f-drapeau { width: 52px; height: 39px; } #f-pays { font-size: 26px; } #f-role { font-size: 14px; margin-top: 2px; }
-  #f-siege { padding: 8px 20px; } #f-corps { padding: 18px 20px 24px; } #fiche footer { padding-inline: 20px; padding-top: 10px; }
-  #onglets { flex-wrap: nowrap; overflow-x: auto; padding: 4px 20px 0; scrollbar-width: none; } #onglets button { flex: none; min-height: 44px; }
+  #fiche header { height: 128px; } #f-portrait { right: -34px; top: -22px; height: 190%; }
+  #f-titre { left: 20px; bottom: 12px; width: 64%; } #f-drapeau { width: 34px; height: 25px; margin-bottom: 7px; } #f-pays { font-size: 29px; } #f-nom { margin-top: 4px; font-size: 15px; } #f-role { font-size: 13.5px; }
+  #quitter, #quitter:hover { left: auto; right: 20px; top: 126px; padding: 9px 0; color: #fff; font-size: 13.5px; text-decoration-color: rgba(255, 255, 255, .5); } #f-siege { padding-right: 150px !important; }
+  #f-siege { padding: 7px 20px; font-size: 13.5px; } #f-corps { padding: 20px 20px 24px; } #fiche footer { padding-inline: 20px; padding-top: 9px; }
+  #onglets { justify-content: flex-start; gap: 20px; overflow-x: auto; padding: 2px 20px 0; scrollbar-width: none; } #onglets button { min-height: 44px; } #onglets::after { bottom: 0; }
   #pays { justify-content: flex-start; } #pays button { width: 46px; }
   body[data-etat="siege"] #etat, body[data-etat="vol"] #etat { display: none; }
   #etat { white-space: nowrap; max-width: calc(100vw - 24px); top: 12px; right: 12px; gap: 10px; padding: 6px 11px; font-size: 13px; }
   #bulle { max-width: calc(100vw - 20px); } #bulle strong { font-size: 18px; }
   #demarrer { padding: 17px 22px; }
 }
-@media (max-height: 620px) and (min-width: 861px) { #fiche header { padding-block: 16px; } #f-corps { padding-block: 16px; } }
+@media (max-height: 620px) and (min-width: 861px) { #fiche header { height: 150px; } #f-drapeau { display: none; } #f-corps { padding-block: 18px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

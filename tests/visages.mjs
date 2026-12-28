@@ -1,4 +1,4 @@
-// Planche des 37 figurines, pour juger la ressemblance de silhouette : node tests/visages.mjs
+// Planche des 37 dirigeants : node tests/visages.mjs
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 mkdirSync('tests/captures', { recursive: true });

@@ -8,6 +8,7 @@ import { SIEGES, JOUABLES, parId } from './data/sieges.js';
 import { urlDrapeau } from './scene/textures.js';
 import { creerMonde } from './scene/monde.js';
 import { creerFiche } from './fiche.js';
+import { CREDITS } from './data/credits.js';
 import { Reservation, identifiant } from './reseau.js';
 
 const $ = (s) => document.querySelector(s);
@@ -135,6 +136,7 @@ async function lancer() {
   });
 
   // --- Ouverture de séance ---
+  $('#credits ul').append(...CREDITS.map(([sujet, auteur, licence, page]) => { const li = document.createElement('li'), a = document.createElement('a'); a.href = page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `${auteur}, ${licence}`; li.append(`${sujet} : `, a); return li; }));
   $('#apropos-b').addEventListener('click', () => $('#apropos').showModal());
   const b = $('#demarrer');
   await Promise.race([monde.pret, new Promise((ok) => { setTimeout(ok, 4000); })]);

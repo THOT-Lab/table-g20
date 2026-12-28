@@ -20,13 +20,14 @@
 
       <aside id="fiche" aria-label="Fiche du pays" hidden>
         <header>
-          <img id="f-drapeau" alt="" />
-          <div><h2 id="f-pays" tabindex="-1"></h2><p id="f-role"></p></div>
+          <img id="f-portrait" alt="" />
+          <div id="f-titre"><img id="f-drapeau" alt="" /><h2 id="f-pays" tabindex="-1"></h2><p id="f-nom"></p><p id="f-role"></p></div>
         </header>
+        <button id="quitter" type="button"></button>
         <p id="f-siege" role="status"></p>
         <nav id="onglets" role="tablist" aria-label="Contenu de la fiche"></nav>
         <div id="f-corps" role="tabpanel" tabindex="0"></div>
-        <footer><button id="quitter" type="button"></button><button id="suite" type="button"></button></footer>
+        <footer><button id="precedent" type="button">Précédent</button><button id="suite" type="button"></button></footer>
       </aside>
 
       <nav id="pays" aria-label="Les vingt sièges à prendre" hidden></nav>
@@ -38,7 +39,9 @@
     <dialog id="apropos" aria-labelledby="ap-t">
       <h2 id="ap-t">À propos</h2>
       <p>Le sommet de Miami a réellement eu lieu. Les vingt profils sont les vingt membres du G20 présents. L’Afrique du Sud, membre du G20, n’a pas été invitée par les États-Unis.</p>
-      <p>Le plan de table et la salle sont reconstitués d’après des photos de presse : l’ordre des sièges peut comporter des erreurs. Les personnages sont des figurines stylisées.</p>
+      <p>Le plan de table et la salle sont reconstitués d’après des photos de presse : l’ordre des sièges peut comporter des erreurs. </p>
+      <p>Les dirigeants et les murs viennent de vraies photos, officielles ou sous licence libre. Seize dirigeants sont photographiés au sommet ; les autres le sont ailleurs, faute de photo libre assez nette. Leurs vestes sont parfois prolongées et leurs dos sont reconstitués.</p>
+      <details id="credits"><summary>Crédits des photos</summary><ul></ul></details>
       <p>Les citations sont courtes, traduites pour le cours et reliées à leur source. Les rubriques « Analyse », « Fondements » et « À dire » sont des propositions pédagogiques, à relire avec l’enseignant.</p>
       <p>Aucun nom d’élève n’est demandé ni transmis. Les réservations passent par deux relais publics, qui ne reçoivent qu’un numéro tiré au hasard et un pays.</p>
       <p>Drapeaux : flag-icons (licence MIT). 3D : three.js.</p>
