@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>La table du G20</title>
+    <meta name="description" content="Prenez un siège au sommet du G20 de Miami et défendez un pays. Application de cours de géopolitique." />
+    <meta name="theme-color" content="#e9e2d5" />
+    <link rel="icon" href="./icone.svg" type="image/svg+xml" />
+  </head>
+  <body data-etat="chargement">
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <main>
+      <section id="accueil" aria-labelledby="titre">
+        <h1 id="titre">La table du G20</h1>
+        <p id="chapeau">Miami, 14 et 15 décembre 2026. Vingt sièges, vingt positions à défendre.</p>
+        <button id="demarrer" type="button" disabled><span>Mise en place de la salle…</span></button>
+      </section>
+
+      <aside id="fiche" aria-label="Fiche du pays" hidden>
+        <header>
+          <img id="f-drapeau" alt="" />
+          <div><h2 id="f-pays" tabindex="-1"></h2><p id="f-role"></p></div>
+        </header>
+        <p id="f-siege" role="status"></p>
+        <nav id="onglets" role="tablist" aria-label="Contenu de la fiche"></nav>
+        <div id="f-corps" role="tabpanel" tabindex="0"></div>
+        <footer><button id="quitter" type="button"></button><button id="suite" type="button"></button></footer>
+      </aside>
+
+      <nav id="pays" aria-label="Les vingt sièges à prendre" hidden></nav>
+    </main>
+
+    <div id="bulle" aria-hidden="true" hidden><img alt="" /><div><strong></strong><span class="qui"></span><span class="action"></span></div></div>
+    <div id="etat" hidden><span id="pris"></span><span id="ligne"></span><button id="apropos-b" type="button">À propos</button></div>
+    <p id="avis" role="alert" hidden></p>
+    <dialog id="apropos" aria-labelledby="ap-t">
+      <h2 id="ap-t">À propos</h2>
+      <p>Le sommet de Miami a réellement eu lieu. Les vingt profils sont les vingt membres du G20 présents. L’Afrique du Sud, membre du G20, n’a pas été invitée par les États-Unis.</p>
+      <p>Le plan de table et la salle sont reconstitués d’après des photos de presse : l’ordre des sièges peut comporter des erreurs. Les personnages sont des figurines stylisées.</p>
+      <p>Les citations sont courtes, traduites pour le cours et reliées à leur source. Les rubriques « Analyse », « Fondements » et « À dire » sont des propositions pédagogiques, à relire avec l’enseignant.</p>
+      <p>Aucun nom d’élève n’est demandé ni transmis. Les réservations passent par deux relais publics, qui ne reçoivent qu’un numéro tiré au hasard et un pays.</p>
+      <p>Drapeaux : flag-icons (licence MIT). 3D : three.js.</p>
+      <form method="dialog"><button>Fermer</button></form>
+    </dialog>
+    <noscript>Cette application a besoin de JavaScript.</noscript>
+    <script>
+      // Bouton de retour, uniquement quand l'application est ouverte depuis le Central.
+      if (location.pathname.startsWith('/jeux/')) { const s = document.createElement('script'); s.src = '/retour-central.js'; s.dataset.gameId = 'table-g20'; s.defer = true; document.head.append(s); }
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
