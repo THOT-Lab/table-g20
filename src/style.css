@@ -46,6 +46,8 @@ body:not([data-etat="chargement"], [data-etat="survol"]) #accueil { opacity: 0; 
 #pays button.moi { box-shadow: inset 0 -3px var(--or); }
 
 #etat { position: fixed; right: 20px; top: 18px; display: flex; gap: 16px; align-items: center; padding: 8px 14px; background: var(--papier); font-size: 14px; font-variant-numeric: tabular-nums; box-shadow: 0 8px 24px -14px rgba(50, 36, 26, .6); }
+/* Dans le lecteur du Central, on laisse la place à son bouton de fermeture. */
+body.cadre #etat { right: 96px; }
 #ligne::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; background: #b98b2b; }
 #ligne { overflow: hidden; text-overflow: ellipsis; }
 #ligne.oui::before { background: #2e8b57; }

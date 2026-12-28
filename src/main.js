@@ -17,6 +17,8 @@ const prof = params.has('prof');
 const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const etat = (e) => { document.body.dataset.etat = e; };
 
+if (window.parent !== window) document.body.classList.add('cadre');
+
 async function lancer() {
   await Promise.all(['400 40px "Libre Caslon Text"', '700 40px "Libre Caslon Text"', '400 40px "Libre Caslon Display"'].map((f) => document.fonts.load(f, 'G20 É'))).catch(() => {});
   const canvas = $('#scene'), monde = creerMonde(canvas, { reduit }), { rig } = monde;
